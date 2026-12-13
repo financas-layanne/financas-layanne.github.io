@@ -3084,7 +3084,7 @@ Correção (migration `20261213000001_duplicadas_pluggy`, função `pluggy-sync`
 > `main` do app original. Daqui para baixo, as decisões deste app. Valem sobre as
 > seções anteriores quando divergirem. Mesmo espírito do diário: só acrescentar.
 
-### 15.1 Salário no dia 4 e ciclo de 04 a 03 [decidido; a confirmar com a dona]
+### 15.1 Salário e ciclo de 04 a 03 [decidido; ver adendo]
 
 - **Regra:** salário no **dia 4**; sábado/domingo antecipam o **depósito** para
   a sexta. O ciclo rotulado M vai **sempre de 04/M a 03/M+1** (fronteira fixa).
@@ -3105,9 +3105,34 @@ Correção (migration `20261213000001_duplicadas_pluggy`, função `pluggy-sync`
 - **Recorrentes perto da virada:** o motor escolhe o ciclo por recorrente
   (`ciclo_do_recorrente`): o da data do banco ou um vizinho com data prevista a
   até 5 dias e execução livre. `opcoes_de_vinculo` oferece os vizinhos.
-- **Cartões:** fechamento 27, vencimento 4 (padrão da `config`, editável).
+- **Cartões:** fechamento 27, vencimento 4 (padrão da `config`, editável); substituído no adendo.
 - `dia_no_ciclo` reescrita de forma genérica (na regra antiga dá o mesmo valor).
 - Testes: `01`, `04` e `20` refeitos para a regra; `27_recorrentes_na_virada`.
+
+**Adendo (13/12/2026, confirmado pela dona; substitui o "dia 4" acima):**
+- **Salário no 5º dia útil** do próprio mês, contado como na CLT: segunda a
+  sábado, sem domingos e feriados nacionais (fixos + Sexta-feira Santa). Se o
+  5º dia útil cai num dia sem banco (sábado, Carnaval, Corpus Christi), o
+  depósito vem no dia bancário anterior. Conferido com o depósito real de
+  dez/2026 (5º dia útil = sáb 05/12, depósito sex 04/12). Migration
+  `20261213100002_quinto_dia_util_e_cartoes`: `pascoa`, `feriado_nacional`,
+  `sem_expediente_bancario`, `data_recebimento`. Feriados estaduais e
+  municipais ficam de fora (no máximo um dia de erro na previsão).
+- O depósito **nunca acontece antes do dia 4** (mês que começa na terça: 5º dia
+  útil no sábado 5, depósito na sexta 4). Por isso a **fronteira fixa no dia 4
+  continua**: `dia_salario()` passa a significar "dia em que o ciclo começa", e
+  o salário de M sempre cai dentro do ciclo M, entre os dias 4 e ~10.
+- **Cartões fecham no dia 1** e vencem no mesmo mês: Nubank 8, Inter 7, Itaú 10
+  (vencimentos lidos das faturas na Pluggy). `fatura_vence` passa a ser o
+  primeiro dia de vencimento **depois** do fechamento; o motor herdado somava
+  sempre um mês, supondo vencimento < fechamento. O motor tem **um só**
+  calendário de cartão: padrão fecha 1/vence 8 (Nubank, o principal). O
+  vencimento real de cada cartão vale no casamento com o banco; só a previsão
+  do Inter e do Itaú fica a 1–2 dias.
+- **Vale-transporte** (`ENTRADA PAGTO VALE`) chega no último dia do mês anterior
+  ou no dia 1: é renda à parte, não salário. Como cai antes do dia 4, entra no
+  ciclo anterior.
+- Testes `01` e `04` refeitos (395 no total).
 
 ### 15.2 Bancos da dona: Nubank, Inter, Itaú [decidido]
 

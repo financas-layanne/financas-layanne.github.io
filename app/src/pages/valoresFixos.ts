@@ -55,8 +55,8 @@ export async function montarValoresFixos(cartao: HTMLElement, cicloAtual: string
     <h2>Valores fixos</h2>
     <p class="msg">Salário, almoço, assinaturas e contas que se repetem todo mês. Mudar um valor vale
       a partir do mês que você escolher; os meses anteriores ficam como estavam.</p>
-    <p class="msg">O salário cai no dia 4 (sábado ou domingo: na sexta antes), e cada mês do
-      app vai de um salário até a véspera do próximo. Essa regra ainda é fixa.</p>
+    <p class="msg">O salário cai no 5º dia útil (contando sábado; se cair no sábado, vem na
+      sexta antes), e cada mês do app vai do dia 4 ao dia 3 do mês seguinte. Essa regra ainda é fixa.</p>
     ${receitas.length ? `<h3 class="subtitulo">Entradas</h3><ul class="lista-fixos">${receitas.map((f) => itemHtml(f, cicloAtual)).join('')}</ul>` : ''}
     ${despesas.length ? `<h3 class="subtitulo">Saídas</h3><ul class="lista-fixos">${despesas.map((f) => itemHtml(f, cicloAtual)).join('')}</ul>` : ''}
     ${vigentes.length ? '' : '<p class="msg">Nenhum valor fixo ainda.</p>'}
@@ -319,7 +319,7 @@ function montarNovo(
     const inicio = cicloDoMes(String(d.get('inicio') ?? ''));
     const meio = String(d.get('meio_pagamento'));
     const valor = Math.round(Number(d.get('valor')) * 100) / 100;
-    const dia = meio === 'folha' ? 4 : Number(d.get('dia')); // dia do salario (migration 20261213100000)
+    const dia = meio === 'folha' ? 4 : Number(d.get('dia')); // inicio do ciclo; a data real vem de data_recebimento (migration 20261213100002)
     const erro = (t: string) => {
       msg.hidden = false;
       msg.textContent = t;

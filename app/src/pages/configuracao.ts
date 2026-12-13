@@ -61,10 +61,10 @@ export async function renderConfiguracao(page: HTMLElement): Promise<void> {
       <h2>Ciclo</h2>
       <form id="form-config" class="form">
         <label>Dia de fechamento da fatura
-          <input type="number" name="dia_fechamento" min="1" max="31" value="${config?.dia_fechamento ?? 27}" required>
+          <input type="number" name="dia_fechamento" min="1" max="31" value="${config?.dia_fechamento ?? 1}" required>
         </label>
         <label>Dia de vencimento da fatura
-          <input type="number" name="dia_vencimento" min="1" max="31" value="${config?.dia_vencimento ?? 4}" required>
+          <input type="number" name="dia_vencimento" min="1" max="31" value="${config?.dia_vencimento ?? 8}" required>
         </label>
         <label>Horizonte de previsão (meses)
           <input type="number" name="horizonte_meses" min="1" max="24" value="${config?.horizonte_meses ?? 3}" required>

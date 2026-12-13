@@ -1,18 +1,17 @@
 -- Saldo apurado num dia qualquer (migration 20261126000001), com a regra
--- deste app (salario dia 4, ciclo de 04 a 03; cartao fecha 27 e vence 4;
--- migrations 20261213100000/100001).
+-- deste app (salario no 5o dia util, ciclo fixo de 04 a 03; cartao fecha 1 e
+-- vence 8; migrations 20261213100000/100001/100002).
 -- Usuario 1, cenario em 2030: ciclo de agosto/2030 = 04/08 a 03/09. Saldo de
 -- R$ 500 lido em 06/08/2030:
---   credito  -300, compra 10/07 -> fatura vence 04/08 (ja paga)  : nao
+--   credito  -300, compra 10/07 -> fecha 01/08, vence 08/08       : pendente
 --   pix      -100, em 05/08                                     : nao
 --   pix       -50, em 06/08 (no proprio dia da leitura)          : nao
 --   pix     +1000, em 20/08                                     : pendente
 --   boleto   -200, em 25/08                                     : pendente
---   pendente = 800 -> saldo no fim do ciclo = 1300
--- Usuario 2: salario de folha antecipado. Outubro/2026: dia 4 e domingo, o
--- deposito cai na sexta 02/10, mas o ciclo de outubro so comeca em 04/10.
--- Saldo lido no sabado 03/10 (ciclo de setembro) ja contem o salario de
--- outubro: o pendente desconta, para nao contar duas vezes.
+--   pendente = 500 -> saldo no fim do ciclo = 1000
+-- Usuario 2: salario de folha de outubro/2026 cai no 5o dia util (terca
+-- 06/10), dois dias depois do inicio do ciclo (04/10). Saldo lido na segunda
+-- 05/10 ja e do ciclo de outubro, com o salario ainda pendente.
 begin;
 
 -- No cloud, `supabase test db --linked` conecta com um usuario temporario
@@ -30,8 +29,8 @@ insert into auth.users (id, email)
 values ('44444444-4444-4444-4444-444444444444', 'teste-apuracao@local.test');
 
 insert into config (user_id) values ('44444444-4444-4444-4444-444444444444');
-select is((select dia_vencimento::int from config where user_id = '44444444-4444-4444-4444-444444444444'), 4,
-  'config nova nasce com vencimento 4 (padrao desta dona)');
+select is((select (dia_fechamento, dia_vencimento)::text from config where user_id = '44444444-4444-4444-4444-444444444444'), '(1,8)',
+  'config nova nasce com fecha 1 / vence 8 (padrao desta dona)');
 
 insert into categorias (user_id, nome, tipo) values
   ('44444444-4444-4444-4444-444444444444', 'Geral', 'despesa'),
@@ -57,25 +56,25 @@ select is(
 select is(
   (select data_caixa from v_fluxo
    where user_id = '44444444-4444-4444-4444-444444444444' and descricao = 'Compra credito'),
-  '2030-08-04'::date, 'data de caixa do credito e o vencimento da fatura, nao a data da compra');
+  '2030-08-08'::date, 'data de caixa do credito e o vencimento da fatura (08/08), nao a data da compra');
 
 insert into saldos (user_id, ciclo, valor_apurado, data_apuracao)
 values ('44444444-4444-4444-4444-444444444444', '2030-08-01', 500.00, '2030-08-06');
 
 select is(
   (select pendente from v_ancora_saldo where user_id = '44444444-4444-4444-4444-444444444444'),
-  800.00::numeric, 'pendente: entrada futura (+1000) e boleto futuro (-200)');
+  500.00::numeric, 'pendente: entrada futura (+1000), boleto futuro (-200) e fatura que vence 08/08 (-300)');
 select is(
   (select saldo_fim_ciclo from v_ancora_saldo where user_id = '44444444-4444-4444-4444-444444444444'),
-  1300.00::numeric, 'saldo esperado no fim do ciclo = lido no banco + pendente');
+  1000.00::numeric, 'saldo esperado no fim do ciclo = lido no banco + pendente');
 select is(
   (select saldo_acumulado from v_saldo_acumulado
    where user_id = '44444444-4444-4444-4444-444444444444' and ciclo = '2030-08-01'),
-  1300.00::numeric, 'acumulado do ciclo da ancora parte do saldo do fim do ciclo');
+  1000.00::numeric, 'acumulado do ciclo da ancora parte do saldo do fim do ciclo');
 select is(
   (select saldo_acumulado from v_saldo_acumulado
    where user_id = '44444444-4444-4444-4444-444444444444' and ciclo = '2030-09-01'),
-  1300.00::numeric, 'setembro sem movimento mantem o saldo');
+  1000.00::numeric, 'setembro sem movimento mantem o saldo');
 
 update saldos set data_apuracao = null
 where user_id = '44444444-4444-4444-4444-444444444444';
@@ -84,7 +83,7 @@ select is(
   (select saldo_fim_ciclo from v_ancora_saldo where user_id = '44444444-4444-4444-4444-444444444444'),
   500.00::numeric, 'saldo antigo sem data mantem o significado de fim de ciclo (nada pendente)');
 
--- Usuario 2: salario antecipado
+-- Usuario 2: salario no 5o dia util
 insert into auth.users (id, email)
 values ('45454545-4545-4545-4545-454545454545', 'teste-apuracao-2@local.test');
 insert into config (user_id) values ('45454545-4545-4545-4545-454545454545');
@@ -97,18 +96,18 @@ values ('45454545-4545-4545-4545-454545454545', 'Salario', 'receita', '45000000-
 select is(
   (select data_caixa from v_fluxo
    where user_id = '45454545-4545-4545-4545-454545454545' and ciclo = '2026-10-01'),
-  '2026-10-02'::date, 'salario de outubro tem data de caixa no deposito antecipado (sexta 02/10)');
+  '2026-10-06'::date, 'salario de outubro tem data de caixa no 5o dia util (terca 06/10)');
 
 insert into saldos (user_id, ciclo, valor_apurado, data_apuracao)
-values ('45454545-4545-4545-4545-454545454545', ciclo('2026-10-03'), 3500.00, '2026-10-03');
+values ('45454545-4545-4545-4545-454545454545', ciclo('2026-10-05'), 500.00, '2026-10-05');
 
 select is((select ciclo from v_ancora_saldo where user_id = '45454545-4545-4545-4545-454545454545'),
-  '2026-09-01'::date, 'leitura do sabado 03/10 e do ciclo de setembro');
+  '2026-10-01'::date, 'leitura da segunda 05/10 ja e do ciclo de outubro');
 select is((select pendente from v_ancora_saldo where user_id = '45454545-4545-4545-4545-454545454545'),
-  -3000.00::numeric, 'pendente desconta o salario de outubro que ja caiu na conta');
+  3000.00::numeric, 'salario de 06/10 ainda pendente na leitura de 05/10');
 select is((select saldo_acumulado from v_saldo_acumulado
            where user_id = '45454545-4545-4545-4545-454545454545' and ciclo = '2026-10-01'),
-  3500.00::numeric, 'outubro soma o salario uma vez so');
+  3500.00::numeric, 'outubro termina com o lido mais o salario');
 
 -- dia_no_ciclo: ciclo de setembro/2026 vai de 04/09 a 03/10 (fronteira fixa).
 select is(dia_no_ciclo('2026-09-01', 10), '2026-09-10'::date, 'dia 10 cai em setembro');
