@@ -1,0 +1,168 @@
+import { supabase } from '../lib/supabaseClient';
+import { navigate } from '../router';
+
+export async function renderLogin(root: HTMLElement): Promise<void> {
+  root.innerHTML = `
+    <div class="auth-screen">
+      <h1>Finanças</h1>
+      <form id="login-form" class="form">
+        <label>E-mail<input type="email" name="email" required autocomplete="username"></label>
+        <label>Senha<input type="password" name="password" required autocomplete="current-password"></label>
+        <button type="submit">Entrar</button>
+        <p class="msg erro" id="login-erro" hidden></p>
+      </form>
+      <form id="mfa-form" class="form" hidden>
+        <label>Código do autenticador<input type="text" name="codigo" inputmode="numeric" pattern="[0-9]*" required autocomplete="one-time-code"></label>
+        <button type="submit">Confirmar</button>
+        <p class="msg erro" id="mfa-erro" hidden></p>
+        <button type="button" class="btn-link" id="btn-trocar-conta">Entrar com outra conta</button>
+      </form>
+      <form id="cadastro-mfa-form" class="form" hidden>
+        <p class="msg">Primeiro acesso: ative a verificação em duas etapas. Abra o aplicativo
+          autenticador (Google Authenticator, Microsoft Authenticator, Authy…), adicione uma conta
+          lendo o QR code abaixo e digite o código de 6 dígitos que ele mostrar.</p>
+        <img id="mfa-qr" alt="QR code do autenticador" width="200" height="200" hidden>
+        <label>Ou digite esta chave no autenticador<input type="text" id="mfa-chave" readonly></label>
+        <label>Código do autenticador<input type="text" name="codigo" inputmode="numeric" pattern="[0-9]*" required autocomplete="one-time-code"></label>
+        <button type="submit">Ativar e entrar</button>
+        <p class="msg erro" id="cadastro-mfa-erro" hidden></p>
+        <button type="button" class="btn-link" id="btn-cancelar-cadastro">Entrar com outra conta</button>
+      </form>
+    </div>
+  `;
+
+  const loginForm = root.querySelector<HTMLFormElement>('#login-form')!;
+  const mfaForm = root.querySelector<HTMLFormElement>('#mfa-form')!;
+  const loginErro = root.querySelector<HTMLParagraphElement>('#login-erro')!;
+  const mfaErro = root.querySelector<HTMLParagraphElement>('#mfa-erro')!;
+
+  loginForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    loginErro.hidden = true;
+    const dados = new FormData(loginForm);
+
+    const { error } = await supabase.auth.signInWithPassword({
+      email: String(dados.get('email')),
+      password: String(dados.get('password')),
+    });
+
+    if (error) {
+      loginErro.textContent = error.message;
+      loginErro.hidden = false;
+      return;
+    }
+
+    await afterPasswordStep();
+  });
+
+  // O banco exige senha + codigo (aal2). Sessao so com senha fica neste passo.
+  async function afterPasswordStep(): Promise<void> {
+    const { data: aal } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+    if (aal?.currentLevel === 'aal2') {
+      navigate('/');
+      return;
+    }
+    loginForm.hidden = true;
+    if (aal?.nextLevel === 'aal2') {
+      mfaForm.hidden = false;
+      mfaForm.querySelector<HTMLInputElement>('input[name="codigo"]')?.focus();
+    } else {
+      await iniciarCadastroMfa();
+    }
+  }
+
+  // Primeiro fator TOTP (ESPECIFICACAO.md 0.6 e 15.3). Conta sem fator
+  // verificado nao ve dado nenhum (o banco exige aal2), entao o cadastro do
+  // primeiro fator acontece aqui, logo depois da senha. Fatores nao
+  // verificados que sobraram de uma tentativa anterior sao removidos antes.
+  const cadastroForm = root.querySelector<HTMLFormElement>('#cadastro-mfa-form')!;
+  const cadastroErro = root.querySelector<HTMLParagraphElement>('#cadastro-mfa-erro')!;
+  let fatorNovo: string | null = null;
+
+  async function iniciarCadastroMfa(): Promise<void> {
+    cadastroForm.hidden = false;
+    cadastroErro.hidden = true;
+    const { data: fatores } = await supabase.auth.mfa.listFactors();
+    for (const f of fatores?.all ?? []) {
+      if (f.status !== 'verified') await supabase.auth.mfa.unenroll({ factorId: f.id });
+    }
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', friendlyName: 'Autenticador' });
+    if (error || !data) {
+      cadastroErro.textContent = `Não foi possível iniciar o cadastro (${error?.message ?? 'sem resposta'}).`;
+      cadastroErro.hidden = false;
+      return;
+    }
+    fatorNovo = data.id;
+    // Atribuido pela propriedade do DOM, nunca interpolado no HTML: o Auth
+    // devolve um data URI que pode ter aspas (nota historica da secao 9).
+    const qr = root.querySelector<HTMLImageElement>('#mfa-qr')!;
+    qr.src = data.totp.qr_code;
+    qr.hidden = false;
+    root.querySelector<HTMLInputElement>('#mfa-chave')!.value = data.totp.secret;
+    cadastroForm.querySelector<HTMLInputElement>('input[name="codigo"]')?.focus();
+  }
+
+  cadastroForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    cadastroErro.hidden = true;
+    if (!fatorNovo) return;
+    const codigo = String(new FormData(cadastroForm).get('codigo')).trim();
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId: fatorNovo, code: codigo });
+    if (error) {
+      cadastroErro.textContent = `Código não aceito (${error.message}). Confira o horário do celular e tente o código seguinte.`;
+      cadastroErro.hidden = false;
+      return;
+    }
+    navigate('/');
+  });
+
+  root.querySelector('#btn-cancelar-cadastro')!.addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    cadastroForm.hidden = true;
+    fatorNovo = null;
+    loginForm.hidden = false;
+  });
+
+  root.querySelector('#btn-trocar-conta')!.addEventListener('click', async () => {
+    await supabase.auth.signOut();
+    mfaForm.hidden = true;
+    loginForm.hidden = false;
+  });
+
+  // Ja existe sessao (ex.: app fechado entre a senha e o codigo): retoma do passo certo.
+  const { data: sessaoAtual } = await supabase.auth.getSession();
+  if (sessaoAtual.session) await afterPasswordStep();
+
+  mfaForm.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    mfaErro.hidden = true;
+    const dados = new FormData(mfaForm);
+    const codigo = String(dados.get('codigo'));
+
+    // listFactors consulta o servidor; se essa chamada falhar (rede, pagina
+    // recarregada pela atualizacao do app), usa os fatores que vieram com a
+    // propria sessao. A mensagem mostra o erro real em vez de "sem fator".
+    const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+    let factorId = factors?.totp?.[0]?.id;
+    if (!factorId) {
+      const { data: sessao } = await supabase.auth.getSession();
+      factorId = sessao.session?.user.factors?.find((f) => f.factor_type === 'totp' && f.status === 'verified')?.id;
+    }
+    if (!factorId) {
+      mfaErro.textContent = factorsError
+        ? `Não foi possível consultar o MFA (${factorsError.message}). Toque em "Entrar com outra conta" e entre de novo.`
+        : 'Nenhum fator de MFA encontrado para esta conta.';
+      mfaErro.hidden = false;
+      return;
+    }
+
+    const { error } = await supabase.auth.mfa.challengeAndVerify({ factorId, code: codigo });
+    if (error) {
+      mfaErro.textContent = error.message;
+      mfaErro.hidden = false;
+      return;
+    }
+
+    navigate('/');
+  });
+}

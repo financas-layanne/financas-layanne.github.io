@@ -1,0 +1,713 @@
+:root {
+  --cor-fundo: #0f1115;
+  --cor-superficie: #1a1d24;
+  --cor-superficie-2: #20242d;
+  --cor-borda: #2b2f3a;
+  --cor-texto: #e8eaed;
+  --cor-texto-fraco: #9aa0ab;
+  --cor-acento: #4f8cff;
+  --cor-erro: #ff6b6b;
+  --cor-sucesso: #5fd68a;
+  --cor-alerta: #ffb35f;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  height: 100%;
+  background: var(--cor-fundo);
+  color: var(--cor-texto);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+#app {
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  max-width: 480px;
+  margin: 0 auto;
+}
+
+.page {
+  flex: 1;
+  padding: 1rem 1rem 5rem;
+  overflow-y: auto;
+}
+
+h1 {
+  font-size: 1.25rem;
+  margin: 0 0 1rem;
+}
+
+h2 {
+  font-size: 1rem;
+  margin: 0 0 0.5rem;
+  color: var(--cor-texto-fraco);
+}
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+/* .form { display: flex } tem a mesma especificidade do [hidden] do
+   navegador; sem isto, um formulario com hidden e class="form" continua
+   aparecendo (ordem de origem no cascade favorece o CSS do autor). */
+[hidden] {
+  display: none !important;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.9rem;
+  color: var(--cor-texto-fraco);
+}
+
+input, select, button {
+  font-size: 1rem;
+  padding: 0.6rem;
+  border-radius: 0.5rem;
+  border: 1px solid var(--cor-borda);
+  background: var(--cor-superficie);
+  color: var(--cor-texto);
+}
+
+button {
+  background: var(--cor-acento);
+  border: none;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.cartao {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 0.75rem;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.acumulado {
+  margin-top: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--cor-borda);
+}
+
+.lista-ranking {
+  display: flex;
+  flex-direction: column;
+  gap: 0.65rem;
+}
+
+.linha-ranking {
+  display: grid;
+  grid-template-columns: 6.2rem 1fr 4.2rem;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.linha-ranking .nome {
+  font-size: 0.82rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.trilha-barra {
+  background: var(--cor-superficie-2);
+  border-radius: 999px;
+  height: 0.55rem;
+  overflow: hidden;
+}
+
+.barra-preenchida {
+  height: 100%;
+  border-radius: 999px;
+}
+
+.linha-ranking .valor {
+  font-size: 0.78rem;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  color: var(--cor-texto-fraco);
+}
+
+.alerta {
+  background: color-mix(in srgb, var(--cor-alerta) 15%, transparent);
+  border: 1px solid var(--cor-alerta);
+  color: var(--cor-alerta);
+  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+}
+
+.msg {
+  font-size: 0.9rem;
+}
+
+.msg.erro { color: var(--cor-erro); }
+.msg.sucesso { color: var(--cor-sucesso); }
+
+.lista-ciclo {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.lista-ciclo li {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  border-radius: 0.75rem;
+  padding: 0.75rem;
+}
+
+.linha-topo {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 0.5rem;
+}
+
+.btn-link {
+  background: none;
+  border: none;
+  color: var(--cor-acento);
+  font-weight: 600;
+  padding: 0;
+  margin-bottom: 1rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.lista-resumida {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+/* Duas linhas: descricao inteira em cima; meio, valor e status embaixo. */
+.lista-resumida li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  padding: 0.6rem 0;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.resumo-descricao {
+  overflow-wrap: anywhere;
+}
+
+.resumo-detalhes {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.resumo-detalhes .meio-tag {
+  flex: 1;
+}
+
+.valor-receita { color: var(--cor-sucesso); }
+.valor-despesa { color: var(--cor-texto); }
+
+.status-badge {
+  font-size: 0.75rem;
+  color: var(--cor-texto-fraco);
+  border: 1px solid var(--cor-borda);
+  border-radius: 1rem;
+  padding: 0.1rem 0.5rem;
+  white-space: nowrap;
+}
+
+.status-badge.status-pago { color: var(--cor-sucesso); }
+.status-badge.status-cancelado { color: var(--cor-erro); }
+
+/* Intervalo de datas do ciclo, logo abaixo do titulo das telas. */
+.periodo {
+  margin: -0.6rem 0 1rem;
+  font-size: 0.8rem;
+  color: var(--cor-texto-fraco);
+  font-variant-numeric: tabular-nums;
+}
+
+.nav-mes + .periodo {
+  text-align: center;
+}
+
+/* Categoria / meio de pagamento / origem, no modo detalhado do Extrato. */
+.linha-meta {
+  margin: -0.25rem 0 0.6rem;
+  font-size: 0.75rem;
+  color: var(--cor-texto-fraco);
+}
+
+/* Compra cuja data editada a levou para outro ciclo -- fica esmaecida ate a
+   proxima navegacao, quando some desta lista. */
+.lista-ciclo li.movida {
+  opacity: 0.55;
+}
+
+/* Meio de pagamento no modo resumido -- compacto, pra caber na linha. */
+.meio-tag {
+  font-size: 0.72rem;
+  color: var(--cor-texto-fraco);
+  white-space: nowrap;
+}
+
+.linha-controles {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.linha-controles select,
+.linha-controles input {
+  flex: 1;
+  min-width: 6rem;
+}
+
+/* A data precisa caber inteira (dd/mm/aaaa + icone); sem isso o ano some
+   quando divide a linha com valor e botoes. */
+.linha-controles .data-editar {
+  min-width: 9.5rem;
+}
+
+.nav-mes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+
+.nav-mes h1 {
+  margin: 0;
+}
+
+/* Tocar no nome do mes abre o seletor nativo (input month invisivel por cima). */
+.titulo-mes {
+  position: relative;
+  cursor: pointer;
+  text-align: center;
+}
+
+.titulo-mes .seta-mes {
+  font-size: 0.6em;
+  color: var(--cor-texto-fraco);
+  vertical-align: middle;
+}
+
+.titulo-mes input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  border: 0;
+  padding: 0;
+}
+
+.nav-mes button {
+  padding: 0.4rem 0.9rem;
+  font-size: 1.1rem;
+}
+
+.tabbar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  background: var(--cor-superficie);
+  border-top: 1px solid var(--cor-borda);
+}
+
+/* Sete abas (14.43): a largura segue o texto, para caber em 360px. */
+.tabbar a {
+  flex: 1 1 auto;
+  min-width: 0;
+  text-align: center;
+  padding: 0.75rem 0.12rem;
+  color: var(--cor-texto-fraco);
+  text-decoration: none;
+  font-size: 0.74rem;
+  white-space: nowrap;
+}
+
+.tabbar a.active {
+  color: var(--cor-acento);
+  font-weight: 600;
+}
+
+.auth-screen {
+  padding: 2rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.qr-mfa img {
+  width: 100%;
+  max-width: 220px;
+  background: white;
+  padding: 0.5rem;
+  border-radius: 0.5rem;
+}
+
+/* Juros de cheque especial previstos no ciclo -- mesma cor do alerta de saldo negativo. */
+.msg.juros {
+  color: var(--cor-alerta);
+}
+
+/* Faixa do build v2 (projeto-copia da integracao Open Finance). */
+.faixa-ambiente {
+  position: sticky;
+  top: env(safe-area-inset-top, 0px);
+  z-index: 10;
+  background: var(--cor-alerta);
+  color: #1a1206;
+  text-align: center;
+  font-size: 0.75rem;
+  font-weight: 700;
+  padding: 0.25rem 0.5rem;
+}
+
+/* Tela Revisar (integracao bancaria). */
+.filtros {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  margin-bottom: 1rem;
+}
+
+.chip {
+  background: var(--cor-superficie);
+  border: 1px solid var(--cor-borda);
+  color: var(--cor-texto-fraco);
+  font-size: 0.8rem;
+  font-weight: 500;
+  padding: 0.35rem 0.7rem;
+  border-radius: 999px;
+}
+
+.chip.ativo {
+  border-color: var(--cor-acento);
+  color: var(--cor-texto);
+}
+
+.resumo-revisar p {
+  margin: 0.2rem 0;
+  font-size: 0.9rem;
+}
+
+.selo {
+  display: inline-block;
+  font-size: 0.68rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 1rem;
+  border: 1px solid var(--cor-borda);
+  color: var(--cor-texto-fraco);
+  white-space: nowrap;
+}
+
+.selo-saldo { color: var(--cor-alerta); border-color: var(--cor-alerta); }
+.selo-sugestao { color: var(--cor-acento); border-color: var(--cor-acento); }
+
+.candidatos {
+  border-left: 2px solid var(--cor-acento);
+  padding-left: 0.6rem;
+  margin: 0 0 0.6rem;
+}
+
+.candidatos .msg { margin: 0 0 0.3rem; }
+
+.candidato {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.82rem;
+  margin-bottom: 0.3rem;
+}
+
+.btn-secundario {
+  background: var(--cor-superficie-2);
+  border: 1px solid var(--cor-borda);
+  color: var(--cor-texto);
+  font-weight: 500;
+}
+
+.candidato .btn-secundario {
+  padding: 0.3rem 0.6rem;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.lista-revisar .linha-topo span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-right: 0.5rem;
+}
+
+.lista-revisar .linha-topo span:last-child {
+  white-space: nowrap;
+}
+.selo-confere { color: var(--cor-sucesso); border-color: var(--cor-sucesso); white-space: normal; }
+.acao-lote { margin-bottom: 1rem; }
+.acao-lote .msg { margin: 0.35rem 0 0; font-size: 0.78rem; }
+
+/* Revisar por mes ou por banco (ESPECIFICACAO.md 14.34). */
+.modo-revisar {
+  display: flex;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+
+.modo-revisar .chip {
+  flex: 1;
+}
+
+.seletor-conta {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.25rem;
+  font-size: 0.85rem;
+  color: var(--cor-texto-fraco);
+}
+
+.seletor-conta select {
+  font-size: 1.05rem;
+}
+
+.mes-grupo {
+  margin: 1.25rem 0 0.5rem;
+  font-size: 0.95rem;
+  text-transform: capitalize;
+  color: var(--cor-texto-fraco);
+}
+
+#btn-mostrar-mais {
+  width: 100%;
+  margin-top: 0.75rem;
+}
+
+/* App instalado (ESPECIFICACAO.md 14.38): com viewport-fit=cover, respeita o
+   entalhe/relogio no topo e a barra de gestos embaixo (iPhone e Android). */
+#app {
+  padding-top: env(safe-area-inset-top, 0px);
+}
+
+.tabbar {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+.faixa-ambiente a {
+  color: inherit;
+  text-decoration: underline;
+}
+
+/* Topo com a engrenagem da Configuracao (ESPECIFICACAO.md 14.40). */
+.topo-app {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.35rem 0.6rem 0 1rem;
+}
+
+.topo-nome {
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--cor-texto-fraco);
+}
+
+.engrenagem {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 999px;
+  color: var(--cor-texto-fraco);
+}
+
+.engrenagem.active {
+  color: var(--cor-acento);
+  background: var(--cor-superficie);
+}
+
+.page {
+  padding-top: 0.25rem;
+}
+
+/* Aba Parcelamentos e Valores fixos. */
+.topo-pagina {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+.topo-pagina h1 {
+  margin: 0;
+}
+
+.topo-pagina button {
+  padding: 0.45rem 0.9rem;
+}
+
+.resumo-parc p {
+  margin: 0.2rem 0;
+}
+
+.busca {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+
+.lista-parc,
+.lista-fixos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.lista-parc .msg,
+.lista-fixos .msg {
+  margin: 0.2rem 0;
+  font-size: 0.82rem;
+}
+
+.lista-fixos li {
+  padding: 0.75rem 0;
+  border-bottom: 1px solid var(--cor-borda);
+}
+
+.lista-fixos li:last-child {
+  border-bottom: 0;
+}
+
+.linha-topo span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
+  margin-right: 0.5rem;
+}
+
+.area-edicao {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-top: 0.5rem;
+}
+
+.area-edicao > .btn-secundario {
+  align-self: flex-start;
+  padding: 0.35rem 0.8rem;
+  font-size: 0.85rem;
+}
+
+.subtitulo {
+  font-size: 0.85rem;
+  margin: 1rem 0 0.25rem;
+  color: var(--cor-texto-fraco);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.msg.aviso {
+  color: var(--cor-alerta);
+}
+
+.btn-perigo {
+  background: transparent;
+  border: 1px solid var(--cor-erro);
+  color: var(--cor-erro);
+  font-weight: 500;
+}
+
+details.encerrar,
+details.encerrados,
+details.ajuda-notif {
+  margin-top: 0.5rem;
+}
+
+details.encerrar summary,
+details.encerrados summary,
+details.ajuda-notif summary,
+.saldo-real details summary {
+  cursor: pointer;
+  color: var(--cor-texto-fraco);
+  font-size: 0.85rem;
+  padding: 0.35rem 0;
+}
+
+details.encerrar[open] {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+#btn-novo-fixo {
+  margin-top: 0.75rem;
+  width: 100%;
+}
+
+.linha-check {
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.linha-check input {
+  margin-top: 0.15rem;
+}
+
+.faixa-teste {
+  background: #b388ff;
+  color: #14072b;
+}
+
+/* Notificacoes (14.42): aparelhos inscritos e ajuda de entrega. */
+.lista-aparelhos {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  color: var(--cor-texto-fraco);
+}
+
+details.ajuda-notif ol {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+/* Saldo real x esperado (Resumo, 14.43). */
+.saldo-real details { margin-top: 0.25rem; }
+.saldo-real details ul {
+  margin: 0.25rem 0 0;
+  padding-left: 1.1rem;
+  font-size: 0.85rem;
+  color: var(--cor-texto-fraco);
+}
+.saldo-real #btn-usar-saldo { margin-top: 0.5rem; }
