@@ -56,7 +56,13 @@ jobs:
 
       - name: Build
         working-directory: app
-        run: npm run build
+        # Sem os secrets o build passa e publica um app que para na primeira
+        # linha (supabaseClient.ts); melhor falhar aqui.
+        run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Secrets SUPABASE_URL / SUPABASE_PUBLISHABLE_KEY vazios ou ausentes"; exit 1
+          fi
+          npm run build
         env:
           VITE_SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           VITE_SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_PUBLISHABLE_KEY }}
@@ -104,6 +110,9 @@ jobs:
         if: steps.ref.outputs.ref != ''
         working-directory: app
         run: |
+          if [ -z "$VITE_SUPABASE_URL" ] || [ -z "$VITE_SUPABASE_ANON_KEY" ]; then
+            echo "::error::Secrets SUPABASE_URL_TESTE / SUPABASE_PUBLISHABLE_KEY_TESTE vazios ou ausentes"; exit 1
+          fi
           npm ci
           npx vite build --outDir dist-teste --emptyOutDir
         env:
