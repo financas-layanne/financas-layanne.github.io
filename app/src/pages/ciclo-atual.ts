@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabaseClient';
-import { formatBRL, rotuloCiclo, rotuloPeriodo, todayISO } from '../lib/format';
+import { CAMPO_DECIMAL, decimalCampo, formatBRL, lerDecimal, rotuloCiclo, rotuloPeriodo, todayISO } from '../lib/format';
 import { periodoDoCiclo } from '../lib/ciclo';
 
 type LinhaCiclo = {
@@ -47,7 +47,7 @@ export async function renderCicloAtual(page: HTMLElement): Promise<void> {
                   <span>${formatBRL(l.valor)}</span>
                 </div>
                 <div class="linha-controles">
-                  <input type="number" step="0.01" class="valor-realizado" placeholder="Valor real" value="${l.valor}">
+                  <input ${CAMPO_DECIMAL} class="valor-realizado" placeholder="Valor real" value="${decimalCampo(l.valor)}">
                   <select class="status">
                     <option value="previsto" ${l.status === 'previsto' ? 'selected' : ''}>Previsto</option>
                     <option value="pendente" ${l.status === 'pendente' ? 'selected' : ''}>Pendente</option>
@@ -72,7 +72,13 @@ export async function renderCicloAtual(page: HTMLElement): Promise<void> {
 
     btn.addEventListener('click', async () => {
       const status = statusSel.value;
-      const valorRealizado = valorInput?.value ? Number(valorInput.value) : null;
+      const valorRealizado = valorInput?.value.trim() ? lerDecimal(valorInput.value) : null;
+      if (valorInput?.value.trim() && valorRealizado == null) {
+        msg.hidden = false;
+        msg.textContent = 'Valor inválido. Use, por exemplo, 12,50.';
+        msg.className = 'msg erro msg-linha';
+        return;
+      }
 
       const { error: upsertError } = await supabase.from('execucoes').upsert(
         {

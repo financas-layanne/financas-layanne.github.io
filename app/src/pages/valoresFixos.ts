@@ -4,7 +4,7 @@
 // encerrar grava o fim (encerrar_recorrente). Descricao, categoria e dia sao
 // UPDATE direto (RLS do dono + MFA).
 import { supabase } from '../lib/supabaseClient';
-import { esc, formatBRL, rotuloCiclo, rotuloMeio } from '../lib/format';
+import { CAMPO_DECIMAL, decimalCampo, esc, formatBRL, lerDecimal, rotuloCiclo, rotuloMeio } from '../lib/format';
 import { deslocarMeses } from '../lib/navMes';
 
 type Categoria = { id: string; nome: string; tipo: 'receita' | 'despesa'; ativa: boolean };
@@ -151,7 +151,7 @@ function abrirEdicao(li: HTMLLIElement, f: Fixo, cicloAtual: string, categorias:
   area.innerHTML = `
     <form class="form form-fixo">
       <label>Valor (R$)
-        <input type="number" name="valor" step="0.01" min="0.01" inputmode="decimal" value="${f.valor_previsto}" required>
+        <input ${CAMPO_DECIMAL} name="valor" value="${decimalCampo(f.valor_previsto)}" required>
       </label>
       ${ehSalario ? '<p class="msg">Valor bruto: os descontos em folha (abaixo, nesta tela) saem dele.</p>' : ''}
       ${
@@ -200,7 +200,7 @@ function abrirEdicao(li: HTMLLIElement, f: Fixo, cicloAtual: string, categorias:
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const d = new FormData(form);
-    const valor = Math.round(Number(d.get('valor')) * 100) / 100;
+    const valor = lerDecimal(d.get('valor')) ?? NaN;
     const descricao = String(d.get('descricao') ?? '').trim();
     const categoria = String(d.get('categoria_id') ?? '');
     const dia = d.get('dia') == null ? f.dia_referencia : Number(d.get('dia'));
@@ -286,7 +286,7 @@ function montarNovo(
       <label>Meio de pagamento
         <select name="meio_pagamento">${MEIOS.map((m) => `<option value="${m}">${rotuloMeio(m)}</option>`).join('')}</select>
       </label>
-      <label>Valor (R$)<input type="number" name="valor" step="0.01" min="0.01" inputmode="decimal" required></label>
+      <label>Valor (R$)<input ${CAMPO_DECIMAL} name="valor" placeholder="0,00" required></label>
       <label class="campo-dia">Dia do mês<input type="number" name="dia" min="1" max="31" step="1" inputmode="numeric" value="10" required></label>
       <label>Começa em<input type="month" name="inicio" value="${mes(cicloAtual)}" required></label>
       <label class="linha-check"><input type="checkbox" name="estimado"> É um teto de gasto (ex.: mercado do mês), não uma conta exata</label>
@@ -318,7 +318,7 @@ function montarNovo(
     const d = new FormData(form);
     const inicio = cicloDoMes(String(d.get('inicio') ?? ''));
     const meio = String(d.get('meio_pagamento'));
-    const valor = Math.round(Number(d.get('valor')) * 100) / 100;
+    const valor = lerDecimal(d.get('valor')) ?? NaN;
     const dia = meio === 'folha' ? 4 : Number(d.get('dia')); // inicio do ciclo; a data real vem de data_recebimento (migration 20261213100002)
     const erro = (t: string) => {
       msg.hidden = false;

@@ -37,8 +37,11 @@ self.addEventListener('notificationclick', (event) => {
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((janelas) => {
       for (const janela of janelas) {
         if (janela.url.startsWith(self.registration.scope) && !deOutroApp(janela.url) && 'focus' in janela) {
-          return janela
-            .navigate(alvo)
+          // Nem todo motor tem WindowClient.navigate (WebKit varia por versao):
+          // sem ele, o TypeError seria sincrono e escaparia do .catch.
+          if (typeof janela.navigate !== 'function') return janela.focus();
+          return Promise.resolve()
+            .then(() => janela.navigate(alvo))
             .then((j) => (j || janela).focus())
             .catch(() => self.clients.openWindow(alvo));
         }

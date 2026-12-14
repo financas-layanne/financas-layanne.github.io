@@ -22,6 +22,13 @@ export function escutarInstalacao(): void {
   });
 }
 
+// iPhone/iPad, no Safari ou no app instalado (iPad em modo desktop se
+// apresenta como Macintosh com toque).
+export function ehIos(): boolean {
+  const ua = navigator.userAgent;
+  return /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
+}
+
 export type SituacaoInstalacao = 'instalado' | 'pode_instalar' | 'ios' | 'manual';
 
 export function situacaoInstalacao(): SituacaoInstalacao {
@@ -30,9 +37,7 @@ export function situacaoInstalacao(): SituacaoInstalacao {
     (navigator as Navigator & { standalone?: boolean }).standalone === true;
   if (standalone) return 'instalado';
   if (pendente) return 'pode_instalar';
-  const ua = navigator.userAgent;
-  const ehIos = /iPhone|iPad|iPod/.test(ua) || (ua.includes('Macintosh') && navigator.maxTouchPoints > 1);
-  return ehIos ? 'ios' : 'manual';
+  return ehIos() ? 'ios' : 'manual';
 }
 
 export async function instalar(): Promise<boolean> {

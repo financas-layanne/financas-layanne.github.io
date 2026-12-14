@@ -3180,4 +3180,10 @@ contagens):
 2. Rodar `insert into config (user_id) select id from auth.users on conflict do nothing;`
    (a `config` não nasce sozinha; sem ela o crédito fica sem ciclo).
 3. Auth: desligar "Allow new users to sign up", MFA TOTP ligado, Site URL.
+   Feito em 13/12/2026 com `supabase config push` de um `config.toml` PARCIAL
+   (só o que é declarado muda): `auth.enable_signup = false`, `site_url`,
+   `additional_redirect_urls`. **Armadilha:** `[auth.email] enable_signup = false`
+   desliga o PROVEDOR de e-mail inteiro (login com senha recusado: "Email logins
+   are disabled"); ele precisa ficar `true`. Conferir em `/auth/v1/settings`:
+   `external.email = true` e `disable_signup = true`.
 4. Secrets da função, deploy da `pluggy-sync`, Vault, secrets do GitHub (0.4).

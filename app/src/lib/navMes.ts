@@ -1,6 +1,7 @@
 // Cabecalho de navegacao por mes (Resumo, Extrato, Revisar): setas para
 // mes anterior/seguinte e, tocando no nome do mes, um seletor nativo para
 // pular direto para qualquer mes.
+import { ehIos } from './instalar';
 
 export function deslocarMeses(ciclo: string, meses: number): string {
   const d = new Date(`${ciclo}T00:00:00`);
@@ -22,8 +23,16 @@ export function htmlNavMes(titulo: string, ciclo: string): string {
 
 // `ir` recebe o ciclo de destino (sempre o dia 1 do mes).
 export function ligarNavMes(page: HTMLElement, ciclo: string, ir: (ciclo: string) => void): void {
-  page.querySelector('#btn-mes-anterior')!.addEventListener('click', () => ir(deslocarMeses(ciclo, -1)));
-  page.querySelector('#btn-mes-seguinte')!.addEventListener('click', () => ir(deslocarMeses(ciclo, 1)));
+  // Uma navegacao por tela: no iPhone, girar a roleta e tocar numa seta
+  // dispararia o blur do seletor e o clique da seta, um apos o outro.
+  let navegando = false;
+  const irUmaVez = (destino: string) => {
+    if (navegando) return;
+    navegando = true;
+    ir(destino);
+  };
+  page.querySelector('#btn-mes-anterior')!.addEventListener('click', () => irUmaVez(deslocarMeses(ciclo, -1)));
+  page.querySelector('#btn-mes-seguinte')!.addEventListener('click', () => irUmaVez(deslocarMeses(ciclo, 1)));
 
   const seletor = page.querySelector<HTMLInputElement>('#seletor-mes')!;
   // Navegador sem seletor de mes (ex.: Firefox no computador): fica so com as setas.
@@ -40,7 +49,11 @@ export function ligarNavMes(page: HTMLElement, ciclo: string, ir: (ciclo: string
       /* ja aberto ou nao permitido: o toque nativo resolve */
     }
   });
-  seletor.addEventListener('change', () => {
-    if (/^\d{4}-\d{2}$/.test(seletor.value) && `${seletor.value}-01` !== ciclo) ir(`${seletor.value}-01`);
-  });
+  const escolher = () => {
+    if (/^\d{4}-\d{2}$/.test(seletor.value) && `${seletor.value}-01` !== ciclo) irUmaVez(`${seletor.value}-01`);
+  };
+  // No iPhone o seletor e uma roleta que dispara 'change' a cada giro: navegar
+  // ali fecharia a roleta antes de ela escolher o ano. Navega quando o
+  // seletor fecha (blur). Nos outros, 'change' so vem ao confirmar.
+  seletor.addEventListener(ehIos() ? 'blur' : 'change', escolher);
 }

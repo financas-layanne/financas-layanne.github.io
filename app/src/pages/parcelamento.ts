@@ -2,7 +2,7 @@
 // parcelamento, cadastro de um novo, edicao e exclusao. O andamento (parcela
 // do mes, ultimo mes, quanto falta) vem pronto da view v_parcelamentos_cadastro.
 import { supabase } from '../lib/supabaseClient';
-import { esc, formatBRL, formatData, rotuloCiclo, rotuloMeio, todayISO } from '../lib/format';
+import { CAMPO_DECIMAL, decimalCampo, esc, formatBRL, formatData, lerDecimal, rotuloCiclo, rotuloMeio, todayISO } from '../lib/format';
 
 type Categoria = { id: string; nome: string };
 
@@ -147,7 +147,7 @@ function formulario(id: string, categorias: Categoria[], p?: Parcelamento): stri
         </select>
       </label>
       <label>Data da compra<input type="date" name="data_compra" value="${p?.data_compra ?? hoje}" required></label>
-      <label>Valor da parcela<input type="number" name="valor_parcela" step="0.01" min="0.01" inputmode="decimal" value="${p?.valor_parcela ?? ''}" required></label>
+      <label>Valor da parcela<input ${CAMPO_DECIMAL} name="valor_parcela" placeholder="0,00" value="${decimalCampo(p?.valor_parcela)}" required></label>
       <label>Quantidade de parcelas<input type="number" name="num_parcelas" min="1" max="360" step="1" inputmode="numeric" value="${p?.num_parcelas ?? ''}" required></label>
     </form>`;
 }
@@ -159,7 +159,7 @@ function dadosDoForm(form: HTMLFormElement) {
     categoria_id: String(d.get('categoria_id') ?? ''),
     meio_pagamento: String(d.get('meio_pagamento') ?? ''),
     data_compra: String(d.get('data_compra') ?? ''),
-    valor_parcela: Number(d.get('valor_parcela')),
+    valor_parcela: lerDecimal(d.get('valor_parcela')) ?? NaN,
     num_parcelas: Number(d.get('num_parcelas')),
   };
 }
@@ -302,6 +302,12 @@ function ligarNovo(page: HTMLElement): void {
     const dados = dadosDoForm(form);
     const botao = page.querySelector<HTMLButtonElement>('#btn-salvar-novo')!;
     if (botao.disabled) return;
+    if (!(dados.valor_parcela > 0)) {
+      msg.hidden = false;
+      msg.textContent = 'Valor da parcela inválido. Use, por exemplo, 49,90.';
+      msg.className = 'msg erro';
+      return;
+    }
     botao.disabled = true; // toque duplo no celular criaria o parcelamento em dobro
     const { error } = await supabase.from('parcelamentos').insert(dados);
     msg.hidden = false;

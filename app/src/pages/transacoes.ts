@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabaseClient';
-import { formatBRL, formatData, rotuloCiclo, rotuloMeio, rotuloOrigem, rotuloPeriodo, todayISO } from '../lib/format';
+import { CAMPO_DECIMAL, decimalCampo, formatBRL, formatData, lerDecimal, rotuloCiclo, rotuloMeio, rotuloOrigem, rotuloPeriodo, todayISO } from '../lib/format';
 import { periodoDoCiclo } from '../lib/ciclo';
 import { htmlNavMes, ligarNavMes } from '../lib/navMes';
 
@@ -139,7 +139,7 @@ function renderListaDetalhada(linhas: LinhaFluxo[]): string {
               : l.origem === 'parcelamento'
               ? '<p class="msg">Parcela de um parcelamento -- o valor vale para a série inteira. Para mudar, use a aba Parcelas.</p>'
               : `<div class="linha-controles">
-                  <input type="number" step="0.01" class="valor-editar" value="${l.valor}" aria-label="Valor">
+                  <input ${CAMPO_DECIMAL} class="valor-editar" value="${decimalCampo(l.valor)}" aria-label="Valor">
                   ${
                     l.origem === 'avulso'
                       ? `<input type="date" class="data-editar" value="${l.data_efetiva ?? ''}" aria-label="Data da compra" required>`
@@ -180,7 +180,13 @@ function wireEdicao(page: HTMLElement, ciclo: string): void {
     const btnExcluir = li.querySelector<HTMLButtonElement>('.btn-excluir-linha');
 
     btnSalvar.addEventListener('click', async () => {
-      const novoValor = Number(valorInput.value);
+      const novoValor = lerDecimal(valorInput.value);
+      if (novoValor == null || novoValor < 0 || (origem === 'avulso' && novoValor === 0)) {
+        msg.hidden = false;
+        msg.textContent = 'Valor inválido. Use, por exemplo, 12,50.';
+        msg.className = 'msg erro msg-linha';
+        return;
+      }
       let saveError: string | undefined;
       let avisoCiclo = '';
 

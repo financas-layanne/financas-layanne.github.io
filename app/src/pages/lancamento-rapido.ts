@@ -1,5 +1,5 @@
 import { supabase } from '../lib/supabaseClient';
-import { rotuloMeio, todayISO } from '../lib/format';
+import { CAMPO_DECIMAL, lerDecimal, rotuloMeio, todayISO } from '../lib/format';
 
 type Categoria = { id: string; nome: string; tipo: 'receita' | 'despesa' };
 
@@ -28,7 +28,7 @@ export async function renderLancamentoRapido(page: HTMLElement): Promise<void> {
     <h1>Lançamento rápido</h1>
     <form id="form-avulso" class="form">
       <label>Valor
-        <input type="number" name="valor" inputmode="decimal" step="0.01" min="0.01" required autofocus>
+        <input ${CAMPO_DECIMAL} name="valor" placeholder="0,00" required autofocus>
       </label>
       <label>Descrição
         <input type="text" name="descricao" required>
@@ -61,8 +61,16 @@ export async function renderLancamentoRapido(page: HTMLElement): Promise<void> {
     const categoriaId = String(dados.get('categoria_id'));
     const tipo = tipoPorCategoria.get(categoriaId);
 
+    const valor = lerDecimal(dados.get('valor'));
+    if (valor == null || !(valor > 0)) {
+      msg.hidden = false;
+      msg.textContent = 'Valor inválido. Use, por exemplo, 12,50.';
+      msg.className = 'msg erro';
+      return;
+    }
+
     const { error: insertError } = await supabase.from('avulsos').insert({
-      valor: Number(dados.get('valor')),
+      valor,
       descricao: String(dados.get('descricao')),
       categoria_id: categoriaId,
       tipo,

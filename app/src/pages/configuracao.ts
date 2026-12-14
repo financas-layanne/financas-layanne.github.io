@@ -1,6 +1,6 @@
 import { supabase } from '../lib/supabaseClient';
-import { esc, formatBRL, formatData, rotuloCiclo, todayISO } from '../lib/format';
-import { instalar, situacaoInstalacao } from '../lib/instalar';
+import { CAMPO_DECIMAL, decimalCampo, esc, formatBRL, formatData, lerDecimal, rotuloCiclo, todayISO } from '../lib/format';
+import { ehIos, instalar, situacaoInstalacao } from '../lib/instalar';
 import {
   ativarNotificacoes,
   desativarNotificacoes,
@@ -70,13 +70,13 @@ export async function renderConfiguracao(page: HTMLElement): Promise<void> {
           <input type="number" name="horizonte_meses" min="1" max="24" value="${config?.horizonte_meses ?? 3}" required>
         </label>
         <label>Juros do cheque especial (% ao mês, com IOF)
-          <input type="number" name="taxa_cheque_especial" min="0" max="100" step="0.001" inputmode="decimal"
-            value="${Number(((config?.taxa_cheque_especial ?? 0.08965) * 100).toFixed(3))}" required>
+          <input ${CAMPO_DECIMAL} name="taxa_cheque_especial"
+            value="${decimalCampo(Number(((config?.taxa_cheque_especial ?? 0.08965) * 100).toFixed(3)), 3, 0)}" required>
         </label>
         <p class="msg">Cobrado na previsão sobre o saldo acumulado que terminar um mês negativo.</p>
         <label>Rendimento da poupança (% ao mês)
-          <input type="number" name="taxa_poupanca" min="0" max="10" step="0.001" inputmode="decimal"
-            value="${Number(((config?.taxa_poupanca ?? 0.005) * 100).toFixed(3))}" required>
+          <input ${CAMPO_DECIMAL} name="taxa_poupanca"
+            value="${decimalCampo(Number(((config?.taxa_poupanca ?? 0.005) * 100).toFixed(3)), 3, 0)}" required>
         </label>
         <p class="msg">Usado na aba Poupança: o saldo esperado e a previsão de cada mês somam esse rendimento.
           A regra da poupança é 0,5% ao mês mais a TR (quando a Selic passa de 8,5% ao ano); confira o valor
@@ -111,8 +111,8 @@ export async function renderConfiguracao(page: HTMLElement): Promise<void> {
       </ul>
       <form id="form-desconto" class="form">
         <label>Descrição<input type="text" name="descricao" required></label>
-        <label>Percentual (%)<input type="number" name="percentual" step="0.0001"></label>
-        <label>ou valor fixo (R$)<input type="number" name="valor_fixo" step="0.01"></label>
+        <label>Percentual (%)<input ${CAMPO_DECIMAL} name="percentual"></label>
+        <label>ou valor fixo (R$)<input ${CAMPO_DECIMAL} name="valor_fixo" placeholder="0,00"></label>
         <button type="submit">Adicionar</button>
         <p class="msg" id="msg-desconto" hidden></p>
       </form>
@@ -128,7 +128,8 @@ export async function renderConfiguracao(page: HTMLElement): Promise<void> {
       ${ancora ? renderAncora(ancora) : ''}
       <form id="form-saldo" class="form">
         <label>Saldo de hoje (R$)
-          <input type="number" name="valor_apurado" step="0.01" required>
+          <input type="text" inputmode="text" autocomplete="off" autocorrect="off" spellcheck="false"
+            name="valor_apurado" placeholder="ex.: 1.234,56 ou -150,00" required>
         </label>
         <button type="submit" ${cicloAtual ? '' : 'disabled'}>Salvar</button>
         <p class="msg" id="msg-saldo" hidden></p>
@@ -202,6 +203,17 @@ const AJUDA_ENTREGA = `
     </ol>
   </details>`;
 
+const AJUDA_ENTREGA_IOS = `
+  <details class="ajuda-notif">
+    <summary>Não chegou? O que conferir no iPhone</summary>
+    <ol>
+      <li>Abra o Finanças pelo ícone da Tela de Início (no Safari comum as notificações não funcionam).</li>
+      <li>Ajustes &gt; Notificações &gt; Finanças: "Permitir Notificações" ligado.</li>
+      <li>Confira se um Foco (Não Perturbar, Sono, Trabalho) ou o "Resumo Agendado" não está segurando o aviso.</li>
+      <li>Se nada resolver: toque em Desativar e depois em Ativar aqui de novo.</li>
+    </ol>
+  </details>`;
+
 function textoResultado(r: ResultadoTeste): { texto: string; ok: boolean } {
   switch (r.tipo) {
     case 'sem_envio':
@@ -254,7 +266,7 @@ async function montarNotificacoes(page: HTMLElement): Promise<void> {
         ? '<p class="msg">No iPhone, as notificações funcionam com o app instalado na tela de início (veja "Instalar o app" abaixo). Depois, abra por ele e volte aqui.</p>'
         : '<p class="msg">Este navegador não recebe notificações.</p>'
       : estado === 'negada'
-        ? '<p class="msg">As notificações estão bloqueadas para este app. Libere nas configurações do celular (Apps &gt; Finanças &gt; Notificações) e volte aqui.</p>'
+        ? `<p class="msg">As notificações estão bloqueadas para este app. Libere nas configurações do celular (${ehIos() ? 'Ajustes &gt; Notificações &gt; Finanças' : 'Apps &gt; Finanças &gt; Notificações'}) e volte aqui.</p>`
         : estado === 'ativa'
           ? `<p class="msg sucesso">Ativas neste aparelho. Você recebe um aviso quando a sincronização (manhã e noite) trouxer transações novas para revisar.</p>
              <div class="linha-controles">
@@ -295,7 +307,7 @@ async function montarNotificacoes(page: HTMLElement): Promise<void> {
       const r = textoResultado(await testarNotificacao());
       aviso(r.texto, r.ok);
       const detalhes = cartao.querySelector<HTMLDivElement>('#detalhes-notif')!;
-      detalhes.innerHTML = `${await htmlAparelhos().catch(() => '')}${AJUDA_ENTREGA}`;
+      detalhes.innerHTML = `${await htmlAparelhos().catch(() => '')}${ehIos() ? AJUDA_ENTREGA_IOS : AJUDA_ENTREGA}`;
       detalhes.hidden = false;
     } catch (x) {
       aviso(`Erro: ${(x as Error).message}`, false);
@@ -329,6 +341,14 @@ function wireConfigForm(page: HTMLElement, userId: string | undefined): void {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const dados = new FormData(form);
+    const taxaCheque = lerDecimal(dados.get('taxa_cheque_especial'), 3);
+    const taxaPoupanca = lerDecimal(dados.get('taxa_poupanca'), 3);
+    if (taxaCheque == null || taxaCheque < 0 || taxaCheque > 100 || taxaPoupanca == null || taxaPoupanca < 0 || taxaPoupanca > 10) {
+      msg.hidden = false;
+      msg.textContent = 'Confira as taxas (ex.: 8,965 e 0,5).';
+      msg.className = 'msg erro';
+      return;
+    }
 
     const { error } = await supabase.from('config').upsert({
       user_id: userId,
@@ -336,8 +356,8 @@ function wireConfigForm(page: HTMLElement, userId: string | undefined): void {
       dia_vencimento: Number(dados.get('dia_vencimento')),
       horizonte_meses: Number(dados.get('horizonte_meses')),
       // A tela fala em %; o banco guarda a fracao (8,965% -> 0.08965).
-      taxa_cheque_especial: Number((Number(dados.get('taxa_cheque_especial')) / 100).toFixed(5)),
-      taxa_poupanca: Number((Number(dados.get('taxa_poupanca')) / 100).toFixed(5)),
+      taxa_cheque_especial: Number((taxaCheque / 100).toFixed(5)),
+      taxa_poupanca: Number((taxaPoupanca / 100).toFixed(5)),
     });
 
     msg.hidden = false;
@@ -378,8 +398,14 @@ function wireDescontoForm(page: HTMLElement): void {
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const dados = new FormData(form);
-    const percentual = dados.get('percentual') ? Number(dados.get('percentual')) : null;
-    const valorFixo = dados.get('valor_fixo') ? Number(dados.get('valor_fixo')) : null;
+    const percentual = String(dados.get('percentual') ?? '').trim() ? lerDecimal(dados.get('percentual'), 4) : null;
+    const valorFixo = String(dados.get('valor_fixo') ?? '').trim() ? lerDecimal(dados.get('valor_fixo')) : null;
+    if ((String(dados.get('percentual') ?? '').trim() && percentual == null) || (String(dados.get('valor_fixo') ?? '').trim() && valorFixo == null)) {
+      msg.hidden = false;
+      msg.textContent = 'Valor inválido. Use, por exemplo, 7,5 (%) ou 120,00 (R$).';
+      msg.className = 'msg erro';
+      return;
+    }
 
     const { error } = await supabase.from('descontos_folha').insert({
       descricao: String(dados.get('descricao')),
@@ -407,11 +433,18 @@ function wireSaldoForm(page: HTMLElement, userId: string | undefined, cicloAtual
     e.preventDefault();
     if (!cicloAtual) return;
     const dados = new FormData(form);
+    const valorApurado = lerDecimal(dados.get('valor_apurado'));
+    if (valorApurado == null) {
+      msg.hidden = false;
+      msg.textContent = 'Valor inválido. Use, por exemplo, 1.234,56 (ou -150,00 se estiver negativo).';
+      msg.className = 'msg erro';
+      return;
+    }
 
     const { error } = await supabase.from('saldos').upsert({
       user_id: userId,
       ciclo: cicloAtual,
-      valor_apurado: Number(dados.get('valor_apurado')),
+      valor_apurado: valorApurado,
       data_apuracao: todayISO(),
     });
 
@@ -469,7 +502,7 @@ function wireMfaEnroll(page: HTMLElement): void {
       }
     }
 
-    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp' });
+    const { data, error } = await supabase.auth.mfa.enroll({ factorType: 'totp', issuer: 'Finanças' });
 
     if (error || !data) {
       area.innerHTML = `<p class="msg erro">Erro ao iniciar MFA: ${error?.message ?? ''}</p>`;
@@ -477,11 +510,12 @@ function wireMfaEnroll(page: HTMLElement): void {
     }
 
     area.innerHTML = `
+      <a id="mfa-link-config" class="botao" hidden>Adicionar ao autenticador deste celular</a>
       <div class="qr-mfa"><img id="mfa-qr-img" alt="QR code do autenticador"></div>
       <p class="msg">Não conseguiu escanear? Digite esta chave manualmente no app
         autenticador: <code id="mfa-secret"></code></p>
       <form id="form-mfa-verify" class="form">
-        <label>Código do autenticador<input type="text" name="codigo" inputmode="numeric" required></label>
+        <label>Código do autenticador<input type="text" name="codigo" inputmode="numeric" pattern="[0-9]*" autocomplete="one-time-code" required></label>
         <button type="submit">Confirmar</button>
         <p class="msg" id="msg-mfa" hidden></p>
       </form>
@@ -492,6 +526,11 @@ function wireMfaEnroll(page: HTMLElement): void {
     // src="..." se fosse inserido direto no template (bug ja visto em teste).
     (area.querySelector('#mfa-qr-img') as HTMLImageElement).src = data.totp.qr_code;
     area.querySelector('#mfa-secret')!.textContent = data.totp.secret;
+    const linkMfa = area.querySelector<HTMLAnchorElement>('#mfa-link-config')!;
+    if (data.totp.uri.startsWith('otpauth://')) {
+      linkMfa.href = data.totp.uri;
+      linkMfa.hidden = false;
+    }
 
     const verifyForm = area.querySelector<HTMLFormElement>('#form-mfa-verify')!;
     const msgMfa = area.querySelector<HTMLParagraphElement>('#msg-mfa')!;
