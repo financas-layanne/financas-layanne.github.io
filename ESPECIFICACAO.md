@@ -3155,6 +3155,23 @@ contagens):
   e ficam para revisar.
 - Teste: `26_bancos_layanne.sql`.
 
+### 15.5 Regra automática de categoria [decidido, pedido do dono]
+
+- `regras_categoria.automatica` (migration `20261213100003`): regra marcada
+  como automática **confirma sozinha** a transação como avulso na categoria
+  (passo 4e do motor, depois dos encargos e investimentos). As regras comuns,
+  aprendidas nas confirmações, continuam só sugerindo (14.6).
+- Seguro por desenho: o padrão (3 primeiras palavras normalizadas) tem que ser
+  **igual** ("uber eats" não é "uber"; variação nova fica para revisar, já com
+  a categoria sugerida pelo prefixo); o tipo da categoria tem que bater com o
+  sentido (estorno não vira gasto); transação desfeita (`bloquear_auto`) ou
+  com candidato de casamento não é tocada.
+- A migration cria a primeira regra (`uber` → Transporte) para quem já tem a
+  categoria Transporte. Ainda sem tela: regras automáticas são criadas no banco.
+- Teste: `28_regra_automatica.sql`.
+- Dados pessoais da dona (salário, descontos, categorias, contagens) ficam só
+  no banco dela, nunca neste documento (repositório público).
+
 ### 15.3 Identidade e infraestrutura [decidido]
 
 - GitHub: organização `financas-layanne`, repositório público
